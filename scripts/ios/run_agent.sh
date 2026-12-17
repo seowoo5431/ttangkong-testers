@@ -26,28 +26,46 @@ if [ -n "${COLOR_FILTER:-}" ]; then
 fi
 xcrun simctl location "$UDID" set "$GEO" 2>/dev/null || true
 APP=$(find app -maxdepth 2 -name '*.app' -type d | head -1)
+BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" 2>/dev/null)
+TARGET_ID=${BID:-$APP_ID}
 # An unsigned simulator build carries no Keychain / App Group entitlement, so expo-secure-store
 # writes fail with "필요한 권한이 존재하지 않습니다" (-34018) and the guest login cannot finish.
-# Re-sign ad hoc with the entitlements the app declares; the simulator accepts that.
+# Sign ad hoc with the declared entitlements and launch it. If that signature keeps the app from
+# launching, put the original unsigned build back so the run still tests everything else.
 if [ -f scripts/ios/entitlements.plist ]; then
+  rm -rf "$RUNNER_TEMP/app_unsigned"; cp -R "$APP" "$RUNNER_TEMP/app_unsigned"
   find "$APP" -maxdepth 4 -name '*.appex' 2>/dev/null | while IFS= read -r ext; do
     codesign --force --sign - --entitlements scripts/ios/entitlements.plist "$ext" 2>&1 | tail -1 || true
   done
-  if codesign --force --sign - --entitlements scripts/ios/entitlements.plist "$APP" 2>&1 | tail -1; then
+  if codesign --force --deep --sign - --entitlements scripts/ios/entitlements.plist "$APP" 2>&1 | tail -1; then
     echo "codesign: ad-hoc entitlements applied"
   else
-    echo "codesign: entitlements NOT applied (test continues unsigned)"
+    echo "codesign: entitlements NOT applied"
   fi
-  codesign -d --entitlements - "$APP" 2>/dev/null | tr -d '\n' | head -c 500; echo
+  codesign -d --entitlements - "$APP" 2>/dev/null | tr -d '\n' | head -c 400; echo
+  xcrun simctl uninstall "$UDID" "$TARGET_ID" >/dev/null 2>&1 || true
+  xcrun simctl install "$UDID" "$APP" || echo "install of the signed app failed"
+  if xcrun simctl launch "$UDID" "$TARGET_ID" > "$RUNNER_TEMP/launch.log" 2>&1; then
+    echo "launch: the signed build started"
+  else
+    echo "launch: the signed build did not start, keeping the unsigned one"
+    tail -3 "$RUNNER_TEMP/launch.log"
+    xcrun simctl uninstall "$UDID" "$TARGET_ID" >/dev/null 2>&1 || true
+    rm -rf "$APP"; cp -R "$RUNNER_TEMP/app_unsigned" "$APP"
+    xcrun simctl install "$UDID" "$APP" || { echo "install failed"; exit 1; }
+    xcrun simctl launch "$UDID" "$TARGET_ID" || true
+  fi
+else
+  xcrun simctl install "$UDID" "$APP" || { echo "install failed"; exit 1; }
+  xcrun simctl launch "$UDID" "$TARGET_ID" || true
 fi
-xcrun simctl install "$UDID" "$APP" || { echo "install failed"; exit 1; }
 # The bundle id inside the app wins: it often differs from the Android package
 # (a new Flutter app is com.example.myApp on iOS, com.example.my_app on Android)
-BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" 2>/dev/null)
-if [ -n "$BID" ] && [ "$BID" != "$APP_ID" ]; then echo "Bundle id read from the app (differs from app_id)"; APP_ID=$BID; fi
+if [ -n "$BID" ] && [ "$BID" != "$APP_ID" ]; then echo "Bundle id read from the app (differs from app_id)"; fi
+APP_ID=$TARGET_ID
 export APP_ID
 case "$APP_ID" in ""|*[!A-Za-z0-9._-]*) echo "::error::invalid bundle id from the app or app_id: refusing to launch it"; exit 1 ;; esac
-xcrun simctl launch "$UDID" "$APP_ID"; sleep 8
+sleep 8
 # Pre-flight: does input reach the simulator at all on this runner? Log only, never fatal.
 bash scripts/ios/diag_input.sh 2>&1 | tail -c 6000 || true
 # First capture stores the screen width in points for gesture.sh
