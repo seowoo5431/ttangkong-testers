@@ -471,5 +471,39 @@
       "theme": "light",
       "increase_contrast": true
     }
+  },
+  {
+    "id": "minji",
+    "platform": "ios",
+    "profile": "Marketing manager, 31, plans weekend food routes for friends, uses the map and the route (동선) every week, expects a saved place to open in one tap.",
+    "goal": "Enter as a guest, save three nearby places, build a 동선 (route) from them, change the order of the stops, then open one stop from the timeline and come back. Report any duplicated place card, wrong order or stop that does not open.",
+    "locale": "ko-KR",
+    "geo": [
+      36.3504,
+      127.3845
+    ],
+    "device": {
+      "simulator": "iPhone 16 Pro",
+      "ios": 26,
+      "text_size": "medium",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "sora",
+    "platform": "ios",
+    "profile": "Working mother, 35, shares places with her husband and friends, never reads instructions, taps what looks obvious.",
+    "goal": "Enter as a guest, save one place with the center pin (name and memo), create a folder and put the place in it, rename the folder, open the place and use 함께 가자 to open the share sheet, then come back to the map. Report every step where a button does nothing, a screen repeats or a folder/place goes missing.",
+    "locale": "ko-KR",
+    "geo": [
+      36.3504,
+      127.3845
+    ],
+    "device": {
+      "simulator": "iPhone 16",
+      "ios": 26,
+      "text_size": "large",
+      "theme": "light"
+    }
   }
 ]

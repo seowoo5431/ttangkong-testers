@@ -13,11 +13,17 @@ print(Image.open(f[-1]).size[1] if f else 844)" 2>/dev/null || echo 844)
 # AXe sometimes refuses a tap before sending anything (error code rejectedBeforeInput).
 # Nothing was sent, so the same point can be tried on the other input routes.
 tap_point() {
-  axe tap -x "$1" -y "$2" --udid "$UDID" && return 0
-  echo "gesture: default tap refused, trying physical style" >&2
-  axe tap -x "$1" -y "$2" --tap-style physical --udid "$UDID" && return 0
-  echo "gesture: physical tap refused, trying touch" >&2
-  axe touch -x "$1" -y "$2" --down --up --delay 0.1 --udid "$UDID" && return 0
+  # physical first: on an Xcode 26 simulator the default "automatic" route is refused
+  # (rejectedBeforeInput) while physical goes through. Each refusal sent nothing.
+  for style in physical default touch physical; do
+    case "$style" in
+      physical) axe tap -x "$1" -y "$2" --tap-style physical --udid "$UDID" && return 0 ;;
+      default)  axe tap -x "$1" -y "$2" --udid "$UDID" && return 0 ;;
+      touch)    axe touch -x "$1" -y "$2" --down --up --delay 0.1 --udid "$UDID" && return 0 ;;
+    esac
+    echo "gesture: $style tap refused, trying another route" >&2
+    sleep 1
+  done
   echo "gesture: every tap route was refused (no input was sent)" >&2
   return 1
 }

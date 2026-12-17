@@ -26,6 +26,20 @@ if [ -n "${COLOR_FILTER:-}" ]; then
 fi
 xcrun simctl location "$UDID" set "$GEO" 2>/dev/null || true
 APP=$(find app -maxdepth 2 -name '*.app' -type d | head -1)
+# An unsigned simulator build carries no Keychain / App Group entitlement, so expo-secure-store
+# writes fail with "필요한 권한이 존재하지 않습니다" (-34018) and the guest login cannot finish.
+# Re-sign ad hoc with the entitlements the app declares; the simulator accepts that.
+if [ -f scripts/ios/entitlements.plist ]; then
+  find "$APP" -maxdepth 4 -name '*.appex' 2>/dev/null | while IFS= read -r ext; do
+    codesign --force --sign - --entitlements scripts/ios/entitlements.plist "$ext" 2>&1 | tail -1 || true
+  done
+  if codesign --force --sign - --entitlements scripts/ios/entitlements.plist "$APP" 2>&1 | tail -1; then
+    echo "codesign: ad-hoc entitlements applied"
+  else
+    echo "codesign: entitlements NOT applied (test continues unsigned)"
+  fi
+  codesign -d --entitlements - "$APP" 2>/dev/null | tr -d '\n' | head -c 500; echo
+fi
 xcrun simctl install "$UDID" "$APP" || { echo "install failed"; exit 1; }
 # The bundle id inside the app wins: it often differs from the Android package
 # (a new Flutter app is com.example.myApp on iOS, com.example.my_app on Android)
