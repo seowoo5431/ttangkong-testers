@@ -10,8 +10,19 @@ size() {
 f=sorted(glob.glob('results/**/*.png',recursive=True),key=os.path.getmtime)
 print(Image.open(f[-1]).size[1] if f else 844)" 2>/dev/null || echo 844)
 }
+# AXe sometimes refuses a tap before sending anything (error code rejectedBeforeInput).
+# Nothing was sent, so the same point can be tried on the other input routes.
+tap_point() {
+  axe tap -x "$1" -y "$2" --udid "$UDID" && return 0
+  echo "gesture: default tap refused, trying physical style" >&2
+  axe tap -x "$1" -y "$2" --tap-style physical --udid "$UDID" && return 0
+  echo "gesture: physical tap refused, trying touch" >&2
+  axe touch -x "$1" -y "$2" --down --up --delay 0.1 --udid "$UDID" && return 0
+  echo "gesture: every tap route was refused (no input was sent)" >&2
+  return 1
+}
 case "${1:-}" in
-  tap) axe tap -x "$2" -y "$3" --udid "$UDID" ;;
+  tap) tap_point "$2" "$3" ;;
   long-press) axe touch -x "$2" -y "$3" --down --up --delay 1 --udid "$UDID" ;;
   swipe) axe swipe --start-x "$2" --start-y "$3" --end-x "$4" --end-y "$5" --duration 0.5 --udid "$UDID" ;;
   scroll) size; x=$((W / 2))

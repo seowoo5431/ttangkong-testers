@@ -366,7 +366,7 @@
     ],
     "device": {
       "simulator": "iPhone 16",
-      "ios": 18,
+      "ios": 26,
       "text_size": "medium",
       "theme": "light"
     }
@@ -383,7 +383,7 @@
     ],
     "device": {
       "simulator": "iPhone 16 Pro Max",
-      "ios": 18,
+      "ios": 26,
       "text_size": "extra-extra-extra-large",
       "theme": "light"
     }
@@ -400,7 +400,7 @@
     ],
     "device": {
       "simulator": "iPhone SE (3rd generation)",
-      "ios": 18,
+      "ios": 26,
       "text_size": "accessibility-extra-large",
       "theme": "light",
       "increase_contrast": true
