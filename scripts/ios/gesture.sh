@@ -28,6 +28,8 @@ attempt() { # route, args...
 }
 tap_point() {
   local x=$1 y=$2
+  # A read first: AXe needs a live accessibility session, and reading the tree wakes it.
+  axe describe-ui --udid "$UDID" --output json >/dev/null 2>&1 || true
   # 1 physical, 2 simulator, 3 touch, 4 fresh input service + physical, 5 batch, 6 physical again
   attempt physical      axe tap -x "$x" -y "$y" --tap-style physical --udid "$UDID" && return 0
   sleep 1

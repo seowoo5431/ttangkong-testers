@@ -37,6 +37,11 @@ Web (the site in the phone's browser)
   all lower case, a longer password, scroll, go back, another button) until you get through.
 - Before you report that a setting does nothing, leave the screen it changes (back to the
   main screen), open that screen again and look. Many apps read settings only when a screen opens.
+- The iOS tap tool sometimes refuses a tap before sending anything ("The input was refused. No
+  input was sent.", exit 1) — a simulator fault, not the app. When that happens, run
+  `sleep 2` and tap the SAME point again, up to 8 times; it usually goes through on a later try.
+  Do not conclude the app is broken from a refusal, and do not end the mission because of it.
+  Only a control that still refuses after 8 tries across a relaunch is a finding (tooling: minor).
 - Budget: about 30 actions, then write the report. Use it: stop earlier only if the app
   crashes twice, or after 4 different attempts on the same blocked step.
 - Write everything under `results/<persona>/`. Nothing else.
