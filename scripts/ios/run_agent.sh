@@ -34,6 +34,8 @@ if [ -n "$BID" ] && [ "$BID" != "$APP_ID" ]; then echo "Bundle id read from the 
 export APP_ID
 case "$APP_ID" in ""|*[!A-Za-z0-9._-]*) echo "::error::invalid bundle id from the app or app_id: refusing to launch it"; exit 1 ;; esac
 xcrun simctl launch "$UDID" "$APP_ID"; sleep 8
+# Pre-flight: does input reach the simulator at all on this runner? Log only, never fatal.
+bash scripts/ios/diag_input.sh 2>&1 | tail -c 6000 || true
 # First capture stores the screen width in points for gesture.sh
 python3 scripts/ios/screen.py "$RUNNER_TEMP/warmup" 00 >/dev/null 2>&1 || true
 # Optional screen recording, kept in results/ (encrypted like the rest)
