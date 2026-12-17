@@ -10,11 +10,23 @@ def axe(*a):
     return subprocess.run(["axe", *a, "--udid", UDID], capture_output=True, text=True)
 
 
-axe("key-combo", "--modifiers", "227", "--key", "4")   # Cmd+A
+def reset_axe():
+    subprocess.run(["pkill", "-x", "axe"], capture_output=True)
+    import time; time.sleep(2)
+
+
+first = axe("key-combo", "--modifiers", "227", "--key", "4")   # Cmd+A
+if first.returncode:                                            # input service stalled: start a fresh one
+    reset_axe()
+    axe("key-combo", "--modifiers", "227", "--key", "4")
 axe("key", "42")                                        # delete
 axe("key-sequence", "--keycodes", ",".join(["42"] * 60), "--delay", "0.02")
 paste = subprocess.run(["xcrun", "simctl", "pbcopy", UDID], input=t, text=True, capture_output=True)
 r = axe("key-combo", "--modifiers", "227", "--key", "25") if paste.returncode == 0 else paste  # Cmd+V
+if r.returncode and "refused" in (r.stderr or r.stdout):
+    reset_axe()
+    paste = subprocess.run(["xcrun", "simctl", "pbcopy", UDID], input=t, text=True, capture_output=True)
+    r = axe("key-combo", "--modifiers", "227", "--key", "25")
 if r.returncode:  # fallback: key by key, US layout, no accents
     r = axe("type", unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode())
 print("failed: " + (r.stderr or r.stdout)[-300:] if r.returncode else "typed: check it on the next screenshot")

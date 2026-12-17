@@ -15,7 +15,11 @@ print(Image.open(f[-1]).size[1] if f else 844)" 2>/dev/null || echo 844)
 tap_point() {
   # physical first: on an Xcode 26 simulator the default "automatic" route is refused
   # (rejectedBeforeInput) while physical goes through. Each refusal sent nothing.
-  for style in physical default touch physical; do
+  for style in physical default touch reset physical default; do
+    if [ "$style" = reset ]; then
+      # AXe refuses after its input service stalls; a fresh service takes the next tap.
+      pkill -x axe 2>/dev/null || true; sleep 2; continue
+    fi
     case "$style" in
       physical) axe tap -x "$1" -y "$2" --tap-style physical --udid "$UDID" && return 0 ;;
       default)  axe tap -x "$1" -y "$2" --udid "$UDID" && return 0 ;;
